@@ -34,6 +34,7 @@ _STOPWORDS: frozenset[str] = frozenset(
         "hospital", "figure", "parameter", "unit", "value", "find", "give", "me",
         "including", "exact", "primary", "citation", "publication", "year", "sample",
         "size", "where", "applicable", "excluding", "overlap", "matching", "keyword",
+        "usd", "eur", "default",
     }
 )
 
@@ -95,6 +96,8 @@ def build_keyword_query(question: str, max_terms: int = 6) -> str:
         low = w.lower().strip("._-")
         if len(low) < 2 or low in _STOPWORDS or low.isdigit():
             continue
+        if "_" in low or all(part in _STOPWORDS for part in low.split("-")):
+            continue  # internal parameter keys and filler like "peer-reviewed" match no paper
         if low in ("pct", "procalcitonin"):
             if not has_pct:
                 kept.append("procalcitonin")

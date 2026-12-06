@@ -284,3 +284,17 @@ def test_guardrails_confirm_exports_and_undo_flow() -> None:
     assert in_u2["delta_p_amr_ref"] is None
     assert meta_u2["p_amr_usual"]["status"] == STATUS_NO_SOURCE
     assert run_model(in_u2, cfg_u2).headline_net_per_patient == pytest.approx(46.56352, abs=1e-6)
+
+
+def test_keyword_query_drops_parameter_keys_and_filler():
+    """A live search returned 0 papers when the query carried the internal key and 'peer-reviewed'."""
+    from engine.europe_pmc import build_keyword_query
+
+    q = build_keyword_query(
+        "What is a peer-reviewed or official public hospital figure for 'Cost per PCT test' "
+        "(parameter 'cost_pct_test', unit: USD/test (default 2017)) in adult ICU suspected sepsis?"
+    )
+    assert "cost_pct_test" not in q
+    assert "peer-reviewed" not in q
+    assert "USD" not in q
+    assert q.split()[:3] == ["cost", "procalcitonin", "test"]
