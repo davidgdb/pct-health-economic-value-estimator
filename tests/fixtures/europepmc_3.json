@@ -1,0 +1,61 @@
+{
+  "version": "6.9",
+  "hitCount": 2,
+  "request": {
+    "queryString": "Clostridioides difficile infection hospital cost United States",
+    "resultType": "core",
+    "cursorMark": "*",
+    "pageSize": 5,
+    "synonym": false
+  },
+  "resultList": {
+    "result": [
+      {
+        "id": "42730468",
+        "source": "MED",
+        "pmid": "42730468",
+        "pmcid": "PMC13568783",
+        "doi": "10.14740/gr2155",
+        "title": "Comparison of &lt;i&gt;Clostridioides difficile&lt;/i&gt; Infection Incidence in Cirrhotic Patients Receiving Secondary Spontaneous Bacterial Peritonitis Prophylaxis With Ciprofloxacin vs. Trimethoprim-Sulfamethoxazole.",
+        "journalTitle": "Gastroenterology research",
+        "pubYear": "2026",
+        "isOpenAccess": "Y",
+        "abstractText": "<h4>Methods</h4>A total of 6,948 patient encounters were analyzed. Ciprofloxacin was used in 75.4% (5,236) and TMP-SMX in 24.6% (1,712) of cases.<h4>Results</h4>CDI occurred in 0.4% (21) of ciprofloxacin recipients and 0.6% (11) of TMP-SMX recipients. Mortality rates were 0.3% and 0.6%, respectively.",
+        "fullTextUrlList": {
+          "fullTextUrl": [
+            {
+              "availability": "Open access",
+              "availabilityCode": "OA",
+              "documentStyle": "html",
+              "site": "Europe_PMC",
+              "url": "https://europepmc.org/articles/PMC13568783"
+            }
+          ]
+        }
+      },
+      {
+        "id": "42645814",
+        "source": "MED",
+        "pmid": "42645814",
+        "pmcid": "PMC13513588",
+        "doi": "10.3390/idr18040090",
+        "title": "The Impact of Hospital-Based Fidaxomicin Use Criteria on &lt;i&gt;Clostridioides difficile&lt;/i&gt; Recurrence: A Retrospective Matched Cohort Study.",
+        "journalTitle": "Infectious disease reports",
+        "pubYear": "2026",
+        "isOpenAccess": "Y",
+        "abstractText": "<h4>Results</h4>A total of 144 matched patients were analyzed (96 control and 48 intervention). Fidaxomicin use decreased from 40.6% to 8.3% following implementation (<i>p</i> < 0.001). Annualized fidaxomicin expenditures declined by 54.7%. CDI recurrence rates were similar between groups: 28-day recurrence was 5.2% in the control group versus 6.2% in the intervention group.",
+        "fullTextUrlList": {
+          "fullTextUrl": [
+            {
+              "availability": "Open access",
+              "availabilityCode": "OA",
+              "documentStyle": "html",
+              "site": "Europe_PMC",
+              "url": "https://europepmc.org/articles/PMC13513588"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

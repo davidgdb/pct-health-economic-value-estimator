@@ -1,4 +1,7 @@
-"""Dataclass containers and configuration for patient-pathway model runs."""
+"""Frozen data structures for PCT pathway settings, arm breakdowns, and model results.
+
+Draft for a student project, not medical or financial advice.
+"""
 
 from __future__ import annotations
 
@@ -6,21 +9,24 @@ from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
-class ModelConfig:
-    """Execution flags that control model guardrails and price-year scaling."""
+class ModelSettings:
+    """Switches controlling pathway assumptions and accounting presentation."""
 
+    preset_id: str = "us_icu_cost_a_task2"
     currency: str = "USD"
+    stay_mode: str = "off"
     include_cdi: bool = True
     prevent_cdi_stay_double_count: bool = True
+    adherence_locked: bool = False
     apply_cpi_2025: bool = False
-    allow_cpi_2025: bool = True
-    pct_test_price_unscaled_for_cpi: bool = False
-    lock_adherence_scaling: bool = False
+    accounting_view: str = "full_accounting"
+    is_ward_only: bool = False
+    pct_test_unscaled_in_cpi: bool = False
 
 
 @dataclass(frozen=True)
-class ArmResult:
-    """Per-patient resource use and costs for one pathway arm."""
+class ArmBreakdown:
+    """Per-patient resource use and cost components for one pathway arm."""
 
     icu_days: float
     ward_days: float
@@ -28,74 +34,76 @@ class ArmResult:
     cdi_prob: float
     amr_prob: float
     pct_tests: float
-    icu_cost: float | None
-    ward_cost: float | None
-    abx_cost: float | None
-    cdi_cost: float | None
-    amr_cost: float | None
-    pct_test_cost: float | None
-    total_cost: float | None
-
-
-@dataclass(frozen=True)
-class DepartmentBreakdown:
-    """Per-patient cost differences separated into direct cash vs bed-day accounting."""
-
-    lab_cost: float | None
-    pharmacy_cash_saving: float | None
-    cdi_cash_saving: float | None
-    amr_cash_saving: float | None
-    direct_cash_gross_saving: float | None
-    direct_cash_net_saving: float | None
-    icu_bed_accounting_value: float | None
-    ward_bed_accounting_value: float | None
-    bed_day_accounting_value: float | None
-    total_gross_cost_difference: float | None
-    total_net_cost_difference: float | None
+    icu_cost: float
+    ward_cost: float
+    abx_cost: float
+    cdi_cost: float
+    amr_cost: float
+    pct_test_cost: float
+    direct_variable_cost: float
+    total_accounting_cost: float
 
 
 @dataclass(frozen=True)
 class AnnualResult:
-    """Annual hospital totals scaled by eligible patients per year."""
+    """Hospital-wide annual totals for N eligible patients."""
 
-    annual_eligible_patients: float
-    abx_days_avoided: float
+    eligible_patients: float
+    usual_total_accounting_cost: float
+    pct_total_accounting_cost: float
+    test_cost_total: float
+    abx_saving_total: float
+    cdi_saving_total: float
+    amr_saving_total: float
+    direct_cash_gross_saving: float
+    direct_cash_net_saving: float
+    bed_day_capacity_value: float
+    full_cost_diff_gross: float
+    full_cost_diff_net: float
+    headline_net: float
+    abx_days_saved: float
     icu_days_freed: float
     ward_days_freed: float
     total_bed_days_freed: float
     cdi_cases_avoided: float
     amr_cases_avoided: float
-    usual_total_cost: float | None
-    pct_total_cost: float | None
-    lab_cost: float | None
-    pharmacy_cash_saving: float | None
-    cdi_cash_saving: float | None
-    amr_cash_saving: float | None
-    direct_cash_net_saving: float | None
-    bed_day_accounting_value: float | None
-    total_net_cost_difference: float | None
 
 
 @dataclass(frozen=True)
 class ModelResult:
-    """Full output of one patient-pathway model run."""
+    """Complete result of running the PCT pathway calculation engine."""
 
-    currency: str
-    cost_ready: bool
-    missing_cost_inputs: list[str]
-    cpi_multiplier: float
-    adherence_scaling_active: bool
-    scaling_factor_k: float
-    low_adherence_warning: bool
-    cdi_status: str  # "active", "off_by_user", "suppressed_double_count", "zero_or_missing"
-    amr_active: bool
-    delta_icu_days: float
-    delta_ward_days: float
-    delta_abx_days: float
-    delta_cdi_prob: float
-    delta_amr_prob: float
-    usual_arm: ArmResult
-    pct_arm: ArmResult
-    department: DepartmentBreakdown
-    annual: AnnualResult | None
-    effective_unit_costs: dict[str, float | None] = field(default_factory=dict)
+    can_compute: bool
+    full_accounting_available: bool = False
+    missing_inputs: list[str] = field(default_factory=list)
+    validation_errors: list[str] = field(default_factory=list)
+    currency: str = "USD"
+    price_year_label: str = "2017 USD"
+    cpi_multiplier: float = 1.0
+    adherence_scaling_active: bool = False
+    adherence_factor_k: float = 1.0
+    malley_low_adherence_warning: bool = False
+    cdi_status: str = "off"
+    amr_active: bool = False
+    capped_resources: list[str] = field(default_factory=list)
+    usual_arm: ArmBreakdown | None = None
+    pct_arm: ArmBreakdown | None = None
+    test_cost_per_patient: float = 0.0
+    abx_days_saved_per_patient: float = 0.0
+    icu_days_saved_per_patient: float = 0.0
+    ward_days_saved_per_patient: float = 0.0
+    bed_days_freed_per_patient: float = 0.0
+    cdi_prob_saved_per_patient: float = 0.0
+    amr_prob_saved_per_patient: float = 0.0
+    abx_saving_per_patient: float = 0.0
+    cdi_saving_per_patient: float = 0.0
+    amr_saving_per_patient: float = 0.0
+    icu_bed_value_per_patient: float = 0.0
+    ward_bed_value_per_patient: float = 0.0
+    bed_day_value_per_patient: float = 0.0
+    direct_cash_gross_per_patient: float = 0.0
+    direct_cash_net_per_patient: float = 0.0
+    full_cost_diff_gross_per_patient: float = 0.0
+    full_cost_diff_net_per_patient: float = 0.0
+    headline_net_per_patient: float = 0.0
+    annual: AnnualResult | None = None

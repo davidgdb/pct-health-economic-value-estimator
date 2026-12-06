@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Publishing DTD v1.3 20210610//EN" "JATS-journalpublishing1-3.dtd" [
+  <!ENTITY sample_entity "unused_entity_text">
+]>
+<article article-type="research-article">
+  <front>
+    <article-meta>
+      <title-group>
+        <article-title>Open-Access Full-Text Passage Fixture for Procalcitonin Assay Cost Evaluation</article-title>
+      </title-group>
+    </article-meta>
+  </front>
+  <body>
+    <sec id="methods">
+      <title>Methods and Unit Cost Parameters</title>
+      <p>Serial procalcitonin measurements were scheduled at admission and every 24 to 48 hours in adult intensive care unit sepsis patients.</p>
+      <p>In the hospital laboratory fee schedule, the unit cost per procalcitonin test was $38.50 (2022 USD) with a mean of 4.2 assays per patient.</p>
+    </sec>
+    <sec id="discussion">
+      <title>Discussion</title>
+      <p>Clinician protocol adherence remained a primary driver of realized antibiotic stewardship savings across intensive care cohorts.</p>
+    </sec>
+  </body>
+</article>

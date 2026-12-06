@@ -1,0 +1,91 @@
+{
+  "version": "6.9",
+  "hitCount": 3,
+  "request": {
+    "queryString": "procalcitonin cost ICU sepsis",
+    "resultType": "core",
+    "cursorMark": "*",
+    "pageSize": 5,
+    "synonym": false
+  },
+  "resultList": {
+    "result": [
+      {
+        "id": "43105630",
+        "source": "MED",
+        "pmid": "43105630",
+        "pmcid": "PMC13814379",
+        "doi": "10.36469/001c.175278",
+        "title": "Budget Impact Analysis of Procalcitonin-Guided Antimicrobial Stewardship for Sepsis and Lower Respiratory Tract Infection in the United Arab Emirates.",
+        "journalTitle": "Journal of health economics and outcomes research",
+        "pubYear": "2026",
+        "isOpenAccess": "Y",
+        "abstractText": "<h4>Background</h4>In line with global trends, antimicrobial resistance is widespread in the United Arab Emirates (UAE). A priority of the UAE National Action Plan on Antimicrobial Resistance is to optimize antimicrobial use through robust antimicrobial stewardship programs.<h4>Objectives</h4>To estimate the budget impact of procalcitonin (PCT)-guided antimicrobial stewardship in the UAE.<h4>Methods</h4>A decision tree framework was used to model budget outcomes comparing PCT-guided antimicrobial stewardship with routine care without PCT monitoring in patients with suspected sepsis in the intensive care unit (ICU) or hospitalized patients with lower-respiratory tract infection (LRTI) in the UAE. The healthcare impact of PCT-guided antimicrobial stewardship was estimated (including antibiotic treatment days and numbers of antibiotic-resistant cases and <i>Clostridioides difficile</i> cases) and used to determine associated cost savings per patient per year.<h4>Results</h4>Use of PCT-guided antimicrobial stewardship vs routine care for patients with suspected sepsis in the ICU and hospitalized LRTI, respectively, was estimated to result in 10\u2009038 (95% confidence interval [CI]: -17\u2009732, -4747) and 50\u2009331 (95% CI: -58\u2009159, -43\u2009289) fewer antibiotic treatment days; 38 (95% CI: -71, -17) and 263 (95% CI: -660, -90) antibiotic-resistant cases avoided; and 108 (95% CI: -218, -41) and 288 (95% CI: -484, -149) fewer <i>C. difficile</i> cases per year. This equated to cost savings of 494.4 AED (95% CI: -1027, -121) and 806.9 AED (95% CI: -1616, -404) per patient per year for suspected sepsis in the ICU and hospitalized LRTI, respectively; the impact on the UAE healthcare system would be an annual reduction of 3.9 (95% CI: -8.7, -0.9) million and 14.9 (95% CI: -30.3, -7.3) million AED, respectively.<h4>Conclusions</h4>The study suggests that the implementation of PCT-guided antimicrobial stewardship may confer economic benefits in the UAE.",
+        "fullTextUrlList": {
+          "fullTextUrl": [
+            {
+              "availability": "Subscription required",
+              "availabilityCode": "S",
+              "documentStyle": "doi",
+              "site": "DOI",
+              "url": "https://doi.org/10.36469/001c.175278"
+            },
+            {
+              "availability": "Open access",
+              "availabilityCode": "OA",
+              "documentStyle": "html",
+              "site": "Europe_PMC",
+              "url": "https://europepmc.org/articles/PMC13814379"
+            }
+          ]
+        }
+      },
+      {
+        "id": "43011498",
+        "source": "MED",
+        "pmid": "43011498",
+        "pmcid": "PMC13750135",
+        "doi": "10.2147/idr.s644820",
+        "title": "Procalcitonin as a Stewardship Checkpoint, Not an Antibiotic Gatekeeper: From Antibiotic Initiation to Discontinuation in Resource-Limited Hospitals.",
+        "journalTitle": "Infection and drug resistance",
+        "pubYear": "2026",
+        "isOpenAccess": "Y",
+        "abstractText": "Procalcitonin has emerged as a promising biomarker for antimicrobial stewardship; however, its clinical value differs substantially across the antibiotic treatment pathways. Evidence supporting its use to determine whether antibiotics should be initiated remains limited, particularly in patients with suspected sepsis or physiological instability, in whom a low initial concentration cannot safely exclude serious bacterial infections. Its more consistent value appears after empirical treatment has begun, when serial measurements can support clinical reassessment, de-escalation, shorter treatment duration, and earlier discontinuation of treatment. This Perspective proposes selective procalcitonin use among patients already receiving empirical antibiotics whose need for continued treatment remains uncertain, particularly where timely serial testing and structured 24-72-hour antibiotic review is feasible.",
+        "fullTextUrlList": {
+          "fullTextUrl": [
+            {
+              "availability": "Open access",
+              "availabilityCode": "OA",
+              "documentStyle": "html",
+              "site": "Europe_PMC",
+              "url": "https://europepmc.org/articles/PMC13750135"
+            }
+          ]
+        }
+      },
+      {
+        "id": "42579089",
+        "source": "MED",
+        "pmid": "42579089",
+        "pmcid": "PMC13710613",
+        "doi": "10.1007/s40291-026-00860-7",
+        "title": "Cost-Effectiveness of a Host-Response Point-of-Care Assay for Early Sepsis Diagnosis in UK Emergency Departments.",
+        "journalTitle": "Molecular diagnosis & therapy",
+        "pubYear": "2026",
+        "isOpenAccess": "Y",
+        "abstractText": "<h4>Objective</h4>To estimate the cost-effectiveness of adding a rapid host-response point-of-care assay to current clinical practice (CCP), compared with procalcitonin (PCT) plus CCP and CCP alone, in UK emergency departments.<h4>Results</h4>Cost savings were approximately £370 per patient versus PCT plus CCP and £1,822 per patient versus CCP alone, with incremental QALY gains of 0.0834 and 0.0836, respectively. In the probabilistic analysis, mean cost savings were £391 versus PCT plus CCP and £1,835 versus CCP alone.",
+        "fullTextUrlList": {
+          "fullTextUrl": [
+            {
+              "availability": "Subscription required",
+              "availabilityCode": "S",
+              "documentStyle": "doi",
+              "site": "DOI",
+              "url": "https://doi.org/10.1007/s40291-026-00860-7"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

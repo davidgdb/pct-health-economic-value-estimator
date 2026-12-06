@@ -2,67 +2,59 @@
 
 Draft for a student project, not medical or financial advice.
 
-This tool compares usual hospital care with procalcitonin (PCT)-guided care from a hospital budget perspective. It separates direct variable cash impacts (lab tests, antibiotic drugs, avoided complications) from bed-day accounting capacity (ICU and ward stays).
+Hospital-level scenario calculator comparing usual care with procalcitonin (PCT) guided antibiotic stewardship (`input/slides.txt`, `input/Tab_1.txt`). Every default parameter is traced to a team source file (`seen in team file`), flagged if it came from a search summary (`seen in search summary only`), or left empty as `None` when no source exists (`no source found`). Includes a hybrid Source Finder that checks shipped validated sources offline first and then runs bounded Europe PMC plus local `ollama` (or optional keyed REST) literature extraction with code-enforced quote verification and mandatory human confirmation.
 
-## One-Command Run
+## Quick Start (Offline Ready)
 
-Run the interactive Streamlit app (supports English and German UI labels):
+Run all commands from this project folder using Python 3.12 with `streamlit 1.68`, `pandas 3.1`, `numpy`, `plotly 7.2`, `matplotlib 3.11`, `python-pptx 1.0`, `python-docx`, and `pytest 9.2`. No internet connection and no local model server are needed to start the app, view the base case (`+$46.56` USD per patient, `44.6%` break-even adherence), search Step 1 validated sources, or build offline deliverables:
 
 ```bash
 streamlit run app.py
 ```
 
-On first load, `Annual eligible patients` starts blank for real hospital entry. Click `Load demo hospital (500 patients per year)` beside it for a one-click live demo.
-
-Build all static deliverables into `out/` (JSON results, validation report, sources table, PNG charts, executive PDF, PowerPoint slide deck, and Word executive brief):
+Run syntax, automated unit/smoke/live-local tests, and offline artifact build checks:
 
 ```bash
+python -m compileall .
+python -m pytest -q -x
 python make.py
 ```
 
-Run the automated test suite:
+## Folder and Module Structure
 
-```bash
-pytest -q -x
-```
+- `app.py`: Web interface entry point with 7 navigation pages (`Calculator`, `Source finder`, `Charts & Sensitivity`, `Compare & Thresholds`, `Validation`, `Sources`, `Assumptions & Limits`), English/German (`EN`/`DE`) switch, 4-step Guided Demo Tour, and single-disclaimer footer.
+- `make.py`: Offline build runner generating static JSON, Markdown, CSV, PNG, `.pptx` slide deck, and `.docx` handover deliverables into `out/` and verifying every artifact is non-empty.
+- `engine/`: Pure Python 3.12 package using **only the standard library** (`collections.abc`, `dataclasses`, `html`, `json`, `math`, `os`, `random`, `re`, `time`, `typing`, `urllib`, `xml.etree.ElementTree`):
+  - `params.py` and `params_sources.py`: All 22 `ParamSpec` definitions (`PARAMS`), bounds, provenance status constants, and `EXTRA_TRACED_SOURCES`.
+  - `presets.py` and `preset_catalog.py`: All 5 source-labelled `PRESETS`, `COST_TABLES`, `STAY_MODES`, `STUDY_ANCHORS`, and `OPEN_CHOICES_SUMMARY`.
+  - `model.py` and `types.py`: Per-patient and annual hospital pathway model (`run_model`, `ModelSettings`, `ModelResult`, `AnnualResult`).
+  - `breakeven.py`, `sensitivity.py`, `psa.py`, and `thresholds.py`: Piecewise break-even solvers, tornado sensitivity, sweep curves, two-way grids, seeded Monte Carlo simulation, scenario comparison, and flip-threshold solvers.
+  - `validation.py`: Mewes et al. (2019) sepsis benchmark rebuild (`build_mewes_validation`) and SAPS 2016 hand-worked check.
+  - `source_finder.py` and `guardrails.py`: 70-row offline `VALIDATED_CATALOG`, synonym search, verbatim quote/number verification, plausibility/unit/currency/year guardrails, human confirmation (`STATUS_AI_CONFIRMED`), and `Undo`.
+  - `europe_pmc.py`, `ai_http.py`, `ai_ollama.py`, `ai_extract.py`, `ai_agent_tools.py`, `ai_agent.py`, and `ai_search.py`: Sequential Europe PMC search and `fullTextXML` client, local `ollama` `/api/chat` + `/api/tags` + `/api/version` client, bounded 4-step / 8-fetch / 90s literature agent loop, pasted-text extractor, semantic catalog matcher, and optional `GEMINI_API_KEY` grounded search router (`find_value`).
+- `reporting/`: Headless Matplotlib PNG and A4 PDF builders (`charts_mpl.py`, `pdf_report.py`), CSV/Markdown exporters (`exports.py`), and `.pptx`/`.docx` builders (`slides_deck.py`, `handover_doc.py`).
+- `ui/`: Views (`views_calc.py`, `views_source_finder.py`, `views_analysis.py`, `views_compare.py`, `views_audit.py`), widgets (`widgets_inputs.py`, `widgets_source_finder.py`, `helpers.py`), bilingual labels (`i18n.py`), demo tour (`tour.py`), and Plotly charts (`charts_plotly.py`, `charts_breakeven.py`, `charts_psa_compare.py`).
+- `tests/`: Automated `pytest` suite (`test_model.py`, `test_sensitivity_validation.py`, `test_psa_thresholds.py`, `test_make_and_exports.py`, `test_app_smoke.py`, `test_source_finder.py`, `test_ai_providers.py`, `test_ai_agent.py`, `test_ai_live.py`) and sanitized Europe PMC fixtures (`tests/fixtures/`).
 
-## Folder Structure
+## Provenance Status Tags and Hybrid Source Finder Configuration
 
-- `engine/`: pure-Python calculation core (zero UI, plotting, or network imports).
-  - `types.py`: model configuration and result dataclasses (`ModelConfig`, `ModelResult`, `DepartmentBreakdown`, `AnnualResult`).
-  - `params.py`: all 22 parameters with units, defaults, low/high bounds, sources, and status labels.
-  - `presets.py`: labelled presets for open team choices, clinical study anchors, and length-of-stay switches.
-  - `model.py`: per-patient and annual pathway calculation, single adherence scaling, CDI stay double-count guard, CPI price-year guard, and cash vs accounting split.
-  - `sensitivity.py` and `tornado.py`: one-way tornado ranges (`tornado.py`), exact piecewise break-even adherence, break-even test price, adherence curve, and two-way grid (`sensitivity.py` re-exports `TornadoBar` and `compute_tornado`).
-  - `probabilistic.py`: seeded Monte Carlo simulation across parameters with sourced `[low, high]` ranges.
-  - `validation.py`: published study checks against Mewes et al. (2019) and Balk et al. (2017) with exact gaps and missing inputs.
-- `reports/`: headless static deliverables.
-  - `charts.py`: matplotlib PNG charts (`tornado_<PRESET>.png`, `break_even_<PRESET>.png`, wrapped footer).
-  - `pdf_report.py`: one-page executive PDF (`out/executive_summary.pdf`, with English and German support and CPI-aware chart axis for live app exports).
-  - `pptx_helpers.py` and `slides_deck.py`: 8-slide PowerPoint presentation (`out/pct_presentation.pptx`).
-  - `docx_report.py`: Word executive brief (`out/executive_brief.docx`).
-- `ui/`: Streamlit views (`views.py`, `results_view.py`, `tour.py`, `probabilistic_view.py`, `compare.py`, `pages.py`, `exports.py`), English/German labels (`i18n.py`), and interactive Plotly charts (`charts.py`, `charts_compare.py`).
-  - `views.py`: preset/study/stay selectors, Basic/Advanced input panels, and the one-click `Load demo hospital (500 patients per year)` button that keeps patient volume across stay switches.
-  - `results_view.py`: pathway table, "What Must Be True" (break-even adherence, max test price, antibiotic days needed, setting-aware ICU/ward stay days when cash is negative, Tornado sign-flip drivers), interactive charts with localized hover tooltips and `(2025 CPI-adj.)` axis clarity, and two-way table with a `Total net` vs `Direct cash net` switch (`two_way_test_prices` supports custom USD test prices and deduplicated local prices).
-  - `compare.py`: cached side-by-side scenario table, distinct `A:` / `B:` chart legend labels with adherence/CPI badges, B-minus-A delta KPIs (cash, total net, and antibiotic days) with optional annual scaling, and grouped comparison chart.
-  - `pages.py`: cached Published Validation benchmarks and Sources & Assumptions table showing active preset units alongside global 2017 defaults.
-  - `exports.py`: cached CSV (including `break_even_adherence_status` and annual rows), localized EN/DE one-page PDF, PPTX, and DOCX downloads.
-- `app.py`: Streamlit entry point (collapsible 4-step Guided Demo Tour, 4 tabs: Estimator, Compare Scenarios, Published Validation, Sources & Assumptions, plus EN/DE language switch).
-- `make.py`: builds all deliverables into `out/` and exits 0 only when all files are written.
-- `tests/`: unit, edge-case, probabilistic, validation, provenance, `make.py`, and `streamlit.testing.v1.AppTest` smoke tests.
+Every figure carries its source citation and one status tag: `seen in team file`, `seen in search summary only`, `no source found` (kept `None`), `user entered`, `AI-found, not confirmed` (candidate preview only), or `AI-found, confirmed by user, not peer-checked` (applied after human click and carried into `Sources`, CSV, and PDF exports).
 
-## Number Traceability
+Optional environment variables for Step 2 of `Source finder`:
+- `PCT_AI_PROVIDER`: `"ollama"` (default) or `"gemini"`.
+- `PCT_AI_BASE_URL`: Local `ollama` base URL (default `http://127.0.0.1:11434`, with automatic live fallback check on `http://127.0.0.1:3950`).
+- `PCT_AI_MODEL`: Model name (default `llama3.2:latest` for `ollama`, `gemini-2.5-flash` for `gemini`; `qwen4:35b-a3b-q4_K_M` supported as an explicit setting).
+- `GEMINI_API_KEY`: Read exclusively from the environment when `PCT_AI_PROVIDER=gemini`; never stored, logged, or echoed. Without it, the tab displays `"External AI search needs GEMINI_API_KEY. Validated sources still work."` and the exact question it would send.
 
-Every default value in `engine/params.py` comes from the team's `PARAMS.csv`, `input/` files, or `params_traced.csv` (excluding rows marked `no source found`). Every number carries its exact source and status (`seen in team file` or `seen in search summary only`) on screen, in `out/sources.csv`, and in CSV exports. Parameters without a verified default (`annual_eligible_patients`, `p_amr_usual`, `delta_p_amr_ref`, and German EUR unit costs) stay blank until the user enters hospital data (or clicks the demo hospital button for patient volume). Seeded probabilistic draws only sample parameters that have sourced `[low, high]` bounds.
+## The 5 Labelled Scenario Presets
 
-## Open Choices (Belong to the Student Team)
+1. **`US ICU Sepsis - Cost Table A` (`us_icu_cost_a_task2`, Default Base Case)**: 2017 USD Mewes costs (`input/us_cost_task_2_midterm.txt`), SAPS 2016 `-2.0d` ABX at `53%` adherence (`PARAMS.csv`), Broyles CDI, stay `Off` (`0.0d`) -> **`+$46.56/patient`** (`44.6%` break-even adherence, `$58.97/test`; status `seen in search summary only`).
+2. **`US ICU Sepsis - Cost Table B` (`us_icu_cost_b_slide3`)**: Slide 3 hospital cohort 2019 USD costs (`input/slides.txt`: `$174.02` ABX, `$95.81` PCT test, `$3,909.25` CDI) -> **`-$68.46/patient`** (`61.8%` break-even adherence, `$82.12/test`; status `seen in search summary only`).
+3. **`US Non-ICU Ward LRTI - Cost Table A` (`us_ward_lrti_cost_a_task2`)**: General ward LRTI (`input/MEWES_paper.txt`: `0.0` ICU days, `4.7d` ProACT ward stay, Schuetz 2018 `-2.4d` ABX locked at `1.0x`, `$56.16` LRTI ABX) -> **`+$67.09/patient`** (`seen in search summary only`).
+4. **`US Non-ICU Ward LRTI - Cost Table B` (`us_ward_lrti_cost_b_slide3`)**: Ward LRTI paired with Slide 3 Cost Table B -> **`+$1.15/patient`** (`seen in search summary only`).
+5. **`Germany ICU under G-DRG Payment` (`de_icu_drg_tab1`)**: German ICU G-DRG scope (`input/Tab_1.txt`) with `Direct Cash` default and all 6 EUR unit tariffs empty (`None`, `no source found`).
 
-All open options are available as labelled presets in the app, the Compare Scenarios tab, and `make.py`:
+## Built and Automatically Tested vs Untested Without Internet
 
-1. **Country, setting, and cost table:**
-   - **US ICU Sepsis - Cost Table A (`us_icu_cost_a`, Recommended):** 2017 USD unit costs from `input/us_cost_task_2_midterm.txt` (single consistent price year, reproduces Mewes stay savings to the penny, optional 2025 CPI adjustment).
-   - **US ICU Sepsis - Cost Table B (`us_icu_cost_b`):** 2019 USD unit costs from `input/slides.txt` (Slide 3 / Five Rivers: higher antibiotic and PCT test prices).
-   - **US Ward & ED LRTI (`us_ward_lrti_cost_a`, `us_ward_lrti_cost_b`):** non-ICU respiratory pathway using ProHOSP clinical data and Cost Table A or B.
-   - **Germany ICU under G-DRG (`de_icu_gdrg`):** original scope from `input/Tab_1.txt`; EUR unit costs stay blank until local hospital tariffs are entered (surfaced directly in Basic mode too).
-2. **Clinical study anchor:** SAPS 2016 (recommended default: 2.0 antibiotic days saved at 53% adherence), ADAPT-Sepsis 2025 (-0.88 days), Schuetz 2018 (-2.4 days), ProHOSP 2009 (-3.0 days), ProACT 2018 (-0.05 days), and Mewes 2019 sepsis (-5.83 days).
-3. **Length-of-stay switch:** `off` (0.0 days, recommended RCT consensus), `conservative` (Balk 2017 observational: 0.2 ICU + 0.9 derived ward days), or `published_model` (Mewes 2019 assumption: 3.6 ICU + 0.7 ward days).
+- **Built and verified by automated checks**: Offline startup (`+$46.56/patient`, `44.6%` break-even with network disabled), all 22 parameters, 5 presets, adherence/CDI/bed-tariff safeguards, Mewes 2019 validation, offline exports (`make.py`), bilingual UI, Guided Demo Tour, Step 1 offline validated Source Finder, Step 2/3 agent/local/keyed-REST guardrails and `AppTest` flows with fake providers, and automatic live local `ollama` extraction and agent tests on `http://127.0.0.1:3950` replaying recorded Europe PMC fixtures (`tests/test_ai_live.py`).
+- **Untested in offline automated checks**: Live external internet calls to Europe PMC (`www.ebi.ac.uk`) and `generativelanguage.googleapis.com` (`GEMINI_API_KEY`). Run the one-command, three-click check in `MANUAL_TEST.md` with internet enabled to verify live external search.

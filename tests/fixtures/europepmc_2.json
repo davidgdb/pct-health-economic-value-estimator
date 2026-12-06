@@ -1,0 +1,81 @@
+{
+  "version": "6.9",
+  "hitCount": 3,
+  "request": {
+    "queryString": "procalcitonin antibiotic duration adherence intensive care",
+    "resultType": "core",
+    "cursorMark": "*",
+    "pageSize": 5,
+    "synonym": false
+  },
+  "resultList": {
+    "result": [
+      {
+        "id": "PMC13828438",
+        "source": "PMC",
+        "pmcid": "PMC13828438",
+        "title": "P-1796. Real-World Adherence and Drivers of Non-Adherence with a Procalcitonin-Based Antibiotic Cessation Guideline in a Surgical ICU",
+        "journalTitle": "Open forum infectious diseases",
+        "pubYear": "2026",
+        "isOpenAccess": "Y",
+        "fullTextUrlList": {
+          "fullTextUrl": [
+            {
+              "availability": "Free",
+              "availabilityCode": "F",
+              "documentStyle": "html",
+              "site": "Europe_PMC",
+              "url": "https://europepmc.org/articles/PMC13828438"
+            }
+          ]
+        }
+      },
+      {
+        "id": "43016800",
+        "source": "MED",
+        "pmid": "43016800",
+        "pmcid": "PMC13752145",
+        "doi": "10.62838/jccm-2026-0043",
+        "title": "Procalcitonin-guided antibiotic therapy in ICU patients with sepsis: a systematic review and meta-analysis with GRADE and trial sequential analysis.",
+        "journalTitle": "J Crit Care Med (Targu Mures)",
+        "pubYear": "2026",
+        "isOpenAccess": "Y",
+        "abstractText": "<h4>Objective</h4>To evaluate the efficacy and safety of PCT-guided antibiotic therapy compared with standard care in adult intensive care unit (ICU) patients with sepsis or septic shock.<h4>Results</h4>Sixteen RCTs involving 7,966 patients were included. PCT-guided therapy did not reduce all-cause mortality compared with standard care (RR = 0.99, 95% CI 0.92 to 1.06; p = 0.72), with trial sequential analysis indicating insufficient evidence to draw a definitive conclusion. In contrast, PCT-guided strategies significantly reduced antibiotic duration (MD = -1.51 days, 95% CI -2.24 to -0.78), with trial sequential analysis confirming a conclusive benefit. Additionally, no significant differences were observed in ICU or hospital length of stay.",
+        "fullTextUrlList": {
+          "fullTextUrl": [
+            {
+              "availability": "Open access",
+              "availabilityCode": "OA",
+              "documentStyle": "html",
+              "site": "Europe_PMC",
+              "url": "https://europepmc.org/articles/PMC13752145"
+            }
+          ]
+        }
+      },
+      {
+        "id": "42724645",
+        "source": "MED",
+        "pmid": "42724645",
+        "pmcid": "PMC13559825",
+        "doi": "10.1016/j.eclinm.2026.104171",
+        "title": "Use of procalcitonin point-of-care testing to guide de-escalation of antibiotic therapy in adults with suspected bacterial sepsis in a tertiary hospital in Bangladesh: a randomised controlled open-label trial.",
+        "journalTitle": "EClinicalMedicine",
+        "pubYear": "2026",
+        "isOpenAccess": "Y",
+        "abstractText": "<h4>Findings</h4>Between 26 July 2023 and 20 June 2024, 532 of the 1002 patients screened for eligibility were randomly assigned to procalcitonin-guided antibiotic therapy (n = 266) or standard-of-care (n = 266). Median (interquartile range [IQR]) length of antibiotic therapy was 4.7 (2.8-8.0) days with procalcitonin-guided therapy compared to 9.0 (5.8-12.0) days in the control arm (p < 0.0001). Mortality was similar between the two groups.",
+        "fullTextUrlList": {
+          "fullTextUrl": [
+            {
+              "availability": "Open access",
+              "availabilityCode": "OA",
+              "documentStyle": "html",
+              "site": "Europe_PMC",
+              "url": "https://europepmc.org/articles/PMC13559825"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
