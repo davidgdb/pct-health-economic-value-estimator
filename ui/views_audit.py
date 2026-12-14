@@ -32,16 +32,26 @@ def _fmt_pct(pct: float) -> str:
     return f"{val:.2f}%"
 
 
+def _plain_label(label: str) -> str:
+    """Drop internal file names from a check label shown to readers."""
+    return label.replace("MODEL.md Section 4 hand-worked", "Hand-worked")
+
+
+def _all_columns_toggle(key: str) -> bool:
+    """Small switch above a wide table; off shows only the columns most readers need."""
+    return st.toggle("Show all columns", value=False, key=key)
+
+
 def _check_table_row(chk: ValidationCheckRow) -> dict[str, str]:
     """Convert one ValidationCheckRow into a display dictionary."""
     signed_flag = abs(chk.target_value) < 100.0
     return {
-        "Validation Check": chk.label,
+        "Validation Check": _plain_label(chk.label),
         "Engine Output": fmt_money(chk.engine_value, "USD", signed=signed_flag),
         "Published / Target": fmt_money(chk.target_value, "USD", signed=signed_flag),
         "Dollar Gap": fmt_money(chk.gap_dollars, "USD", signed=True),
         "Percent Gap": _fmt_pct(chk.gap_percent),
-        "Complete Rebuild": "Yes (exact)" if chk.is_complete_rebuild else "Partial (missing sub-tables)",
+        "Complete Rebuild": "Yes (exact)" if chk.is_complete_rebuild else "Partial",
         "Source": chk.source,
         "Status": chk.status,
     }
@@ -55,6 +65,13 @@ def render_validation_page(lang: str = "en") -> None:
     hand = report.hand_worked_base_check
 
     st.header(tr("val_header", lang))
+    st.markdown(
+        "**What this page checks:** the model is run with the inputs of a published sepsis study and compared "
+        "with that study's own results. The stay saving matches. The total is a **partial check, not an error**: "
+        "the study also counts cost lines that are not in the team notes, so the rebuild leaves those out "
+        "and comes out lower (the missing parts are listed in section 3). The third card checks the app "
+        "against the base case worked out by hand."
+    )
     st.caption(f"Target study: {report.study_name} | Source: {report.study_source}")
 
     c1, c2, c3 = st.columns(3)
@@ -63,26 +80,38 @@ def render_validation_page(lang: str = "en") -> None:
         fmt_money(stay.engine_value, "USD"),
         delta=f"{_fmt_pct(stay.gap_percent)} gap vs {fmt_money(stay.target_value, 'USD')}",
         delta_color="off",
+        delta_arrow="off",
     )
     c2.metric(
         "Mewes Sepsis Partial Total",
         fmt_money(tot.engine_value, "USD"),
         delta=f"{_fmt_pct(tot.gap_percent)} gap vs {fmt_money(tot.target_value, 'USD')}",
         delta_color="off",
+        delta_arrow="off",
     )
     c3.metric(
         "SAPS 2016 Base Hand Check",
         fmt_money(hand.engine_value, "USD", signed=True),
         delta=f"{_fmt_pct(hand.gap_percent)} gap vs +$46.56",
         delta_color="off",
+        delta_arrow="off",
     )
 
     st.subheader("1. Published Benchmark and Hand-Worked Comparison")
     checks_df = pd.DataFrame([_check_table_row(stay), _check_table_row(tot), _check_table_row(hand)])
-    st.dataframe(checks_df, hide_index=True, width="stretch")
+    all_val = _all_columns_toggle("val_all_cols")
+    st.dataframe(
+        checks_df,
+        hide_index=True,
+        width="stretch",
+        column_order=None
+        if all_val
+        else ["Validation Check", "Engine Output", "Published / Target", "Percent Gap", "Complete Rebuild"],
+    )
 
     for chk in (stay, tot, hand):
-        st.markdown(f"- **{chk.label}:** {chk.explanation} (`{chk.source}`, status: `{chk.status}`)")
+        src_txt = f" (`{chk.source}`, status: `{chk.status}`)" if all_val else ""
+        st.markdown(f"- **{_plain_label(chk.label)}:** {chk.explanation}{src_txt}")
 
     st.subheader("2. Mewes et al. (2019) Sepsis Inputs Used in Engine Rebuild")
     input_rows: list[dict[str, str]] = []
@@ -104,7 +133,12 @@ def render_validation_page(lang: str = "en") -> None:
                 "Source": src,
             }
         )
-    st.dataframe(pd.DataFrame(input_rows), hide_index=True, width="stretch")
+    st.dataframe(
+        pd.DataFrame(input_rows),
+        hide_index=True,
+        width="stretch",
+        column_order=None if all_val else ["Label", "Value Used", "Unit", "Status"],
+    )
 
     st.subheader("3. Missing Primary Sub-Table Inputs Explaining the -31.13% Gap")
     st.info(
@@ -133,6 +167,12 @@ def render_sources_page(lang: str = "en") -> None:
         f"or '{STATUS_AI_CONFIRMED}'."
     )
 
+    st.markdown(
+        "**What this page shows:** where every number in the model comes from. The short view lists each input, "
+        "its value now, and its source. Switch on all columns to see the sourced default and its low and high range."
+    )
+    all_src = _all_columns_toggle("src_all_cols")
+
     st.subheader("1. All 22 Model Parameters (Active Session vs Sourced Defaults)")
     param_rows: list[dict[str, str]] = []
     for spec in PARAMS:
@@ -153,7 +193,14 @@ def render_sources_page(lang: str = "en") -> None:
                 "Active Source": m.get("source", spec.source),
             }
         )
-    st.dataframe(pd.DataFrame(param_rows), hide_index=True, width="stretch")
+    st.dataframe(
+        pd.DataFrame(param_rows),
+        hide_index=True,
+        width="stretch",
+        column_order=None
+        if all_src
+        else ["Label", "Active Value", "Unit", "Active Status", "Active Source"],
+    )
 
     st.subheader("2. Scenario Presets and Cost Tables")
     preset_rows = [
@@ -178,7 +225,12 @@ def render_sources_page(lang: str = "en") -> None:
                 "Source File": str(cspec["source_file"]),
             }
         )
-    st.dataframe(pd.DataFrame(preset_rows), hide_index=True, width="stretch")
+    st.dataframe(
+        pd.DataFrame(preset_rows),
+        hide_index=True,
+        width="stretch",
+        column_order=None if all_src else ["Type", "Label", "Currency", "Status"],
+    )
 
     st.subheader("3. Additional Traced Benchmarks from Team Files")
     extra_df = pd.DataFrame(
@@ -193,15 +245,21 @@ def render_sources_page(lang: str = "en") -> None:
             for row in EXTRA_TRACED_SOURCES
         ]
     )
-    st.dataframe(extra_df, hide_index=True, width="stretch")
+    st.dataframe(
+        extra_df,
+        hide_index=True,
+        width="stretch",
+        column_order=None if all_src else ["Benchmark ID", "Value", "Unit", "Status"],
+    )
 
 
 def render_assumptions_page(lang: str = "en") -> None:
     """Render open team choices, model safeguards, and verification limits."""
     st.header(tr("assumptions_header", lang))
-    st.caption(
-        "Unresolved modeling options belong to Group 3 and its supervisors. "
-        "Each option is offered as a labelled preset or switch with a transparent recommendation."
+    st.markdown(
+        "**What this page shows:** choices the team has not settled yet, the safeguards built into the model, "
+        "and what must still be checked. The team and its supervisors make the open choices; the app offers "
+        "each one as a preset or switch, with a suggestion."
     )
 
     st.subheader("1. Open Team and Supervisor Modeling Choices")
@@ -215,7 +273,16 @@ def render_assumptions_page(lang: str = "en") -> None:
             for item in OPEN_CHOICES_SUMMARY
         ]
     )
-    st.dataframe(choices_df, hide_index=True, width="stretch")
+    st.dataframe(
+        choices_df,
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "Open Choice": st.column_config.TextColumn(width="medium"),
+            "Options in Team Files": st.column_config.TextColumn(width="large"),
+            "Recommendation": st.column_config.TextColumn(width="large"),
+        },
+    )
 
     st.subheader("2. Core Health-Economic Safeguards")
     st.markdown(
