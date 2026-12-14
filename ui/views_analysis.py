@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 
 from engine.model import ModelSettings, run_model
+from engine.params import PARAM_BY_NAME
 from engine.presets import PRESETS
 from engine.psa import PSAResult, run_seeded_psa
 from engine.sensitivity import (
@@ -43,6 +44,21 @@ def _cached_psa(
     )
 
 
+def _skewed_param_names(inputs: dict[str, float | None], sampled: list[str], lang: str = "en") -> str:
+    """List sampled inputs whose point value sits in the outer quarter of its sourced range."""
+    names: list[str] = []
+    for key in sampled:
+        spec = PARAM_BY_NAME.get(key)
+        val = inputs.get(key)
+        if spec is None or val is None or spec.low is None or spec.high is None or spec.high <= spec.low:
+            continue
+        pos = (float(val) - spec.low) / (spec.high - spec.low)
+        if pos < 0.25 or pos > 0.75:
+            names.append(spec.label)
+    lead = "z. B." if lang == "de" else "for example:"
+    return f" ({lead} {', '.join(names[:4])})" if names else ""
+
+
 def render_analysis_page(lang: str = "en") -> None:
     """Render interactive tornado, break-even adherence/price curves, two-way, and PSA."""
     inputs: dict[str, float | None] = st.session_state["model_inputs"]
@@ -71,7 +87,7 @@ def render_analysis_page(lang: str = "en") -> None:
         )
 
     st.subheader("1. One-Way Tornado Sensitivity")
-    st.caption("What it shows: how far the result moves when one input is changed to its low and high sourced value. Longer bars mean the result depends more on that input.")
+    st.caption(tr("an_tornado_what", lang))
     if settings.apply_cpi_2025:
         st.caption(
             "CPI note: Active 2017-to-2025 BLS Medical Care CPI scaling (x1.221) multiplies cross-study "
@@ -105,7 +121,7 @@ def render_analysis_page(lang: str = "en") -> None:
     be_summary = compute_break_even_summary(inputs, settings)
 
     st.subheader("2. Break-Even Physician Adherence")
-    st.caption("What it shows: the share of cases where doctors must follow the PCT advice so that the test pays for itself. Where the line crosses zero is the break-even.")
+    st.caption(tr("an_adh_what", lang))
     if not result.adherence_scaling_active:
         st.info(
             "Adherence scaling is locked at 1.0x for this study preset because no single reference "
@@ -119,7 +135,7 @@ def render_analysis_page(lang: str = "en") -> None:
     )
 
     st.subheader("3. Break-Even PCT Test Unit Price")
-    st.caption("What it shows: the highest price per test at which the pathway still breaks even.")
+    st.caption(tr("an_price_what", lang))
     eff_base_price = float(inputs.get("cost_pct_test") or 50.0) * (
         1.0 if settings.pct_test_unscaled_in_cpi else result.cpi_multiplier
     )
@@ -193,6 +209,7 @@ def render_analysis_page(lang: str = "en") -> None:
         )
 
     st.subheader("5. Seeded Probabilistic Range Simulation (Monte Carlo)")
+    st.markdown(tr("an_psa_what", lang))
     st.caption(
         "PARAMS.csv records cross-study low/high bounds rather than standard errors. "
         "This exploratory check draws deterministic triangular samples (low, active, high) "
@@ -249,6 +266,14 @@ def render_analysis_page(lang: str = "en") -> None:
         s3.metric("P05 to P95 Interval", f"{fmt_money(p05_p, cur, signed=True)} to {fmt_money(p95_p, cur, signed=True)}")
         s4.metric("Share of Draws Net-Positive", f"{pos_p * 100.0:.1f}%")
 
+        base_p = result.direct_cash_net_per_patient if use_cash_psa else result.full_cost_diff_net_per_patient
+        if base_p is not None and mean_p is not None and abs(mean_p - base_p) > 0.05 * max(abs(base_p), 1.0):
+            st.caption(
+                tr("an_psa_mean_why", lang).format(
+                    base=fmt_money(base_p, cur, signed=True),
+                    names=_skewed_param_names(inputs, psa_res.sampled_params, lang),
+                )
+            )
         st.plotly_chart(make_psa_histogram_plotly(psa_res, accounting_view=settings.accounting_view))
         fixed_txt = ", ".join(psa_res.fixed_without_range) if psa_res.fixed_without_range else "none"
         widen_txt = (

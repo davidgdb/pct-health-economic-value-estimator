@@ -125,7 +125,7 @@ def make_tornado_plotly(
     ordered = list(reversed(tornado_rows[:12]))
     base_val = float(tornado_rows[0].base_output)
 
-    y_labels: list[str] = [f"{r.label} [{r.status}]" for r in ordered]
+    y_labels: list[str] = [r.label for r in ordered]
     low_bases: list[float] = []
     high_bases: list[float] = []
     low_deltas: list[float] = []
@@ -195,14 +195,48 @@ def make_tornado_plotly(
             )
         },
         xaxis={"title": f"Headline net value ({cur})"},
-        yaxis={"title": "Parameter [trace status]"},
+        yaxis={"title": ""},
         barmode="overlay",
         template="plotly_white",
         height=max(360, 140 + 34 * len(ordered)),
         margin={"l": 220, "r": 30, "t": 65, "b": 55},
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.01, "xanchor": "left", "x": 0.0},
     )
+    _clip_dominant_tornado_bar(fig, ordered, base_val, cur)
     return fig
+
+
+def _clip_dominant_tornado_bar(
+    fig: go.Figure, ordered: list[TornadoRow], base_val: float, cur: str
+) -> None:
+    """If one bar is far longer than the rest, cut the axis and label the cut bar.
+
+    Without this, one input (often ICU days saved) squeezes every other bar into a sliver.
+    The true end value stays in the hover text, the label and the table below the chart.
+    """
+    if len(ordered) < 2:
+        return
+    by_spread = sorted(ordered, key=lambda r: r.spread, reverse=True)
+    top, second = by_spread[0], by_spread[1]
+    if second.spread <= 0.0 or top.spread < 3.0 * second.spread:
+        return
+    others = [r for r in ordered if r is not top]
+    lo = min([base_val] + [min(r.output_at_low, r.output_at_high) for r in others])
+    hi = max([base_val] + [max(r.output_at_low, r.output_at_high) for r in others])
+    pad = 0.35 * max(hi - lo, 1.0)
+    x_lo, x_hi = lo - pad, hi + pad
+    fig.update_xaxes(range=[x_lo, x_hi])
+    for end in (top.output_at_low, top.output_at_high):
+        if end > x_hi or end < x_lo:
+            fig.add_annotation(
+                x=x_hi if end > x_hi else x_lo,
+                y=top.label,
+                text=f"bar cut, runs to {fmt_money(end, cur, signed=True)}",
+                showarrow=False,
+                xanchor="right" if end > x_hi else "left",
+                font={"size": 11, "color": "#0f172a"},
+                bgcolor="rgba(255,255,255,0.85)",
+            )
 
 
 __all__ = [
