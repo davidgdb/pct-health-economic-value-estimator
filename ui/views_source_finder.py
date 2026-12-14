@@ -54,9 +54,12 @@ def render_source_finder_page(lang: str = "en") -> None:
     undo_stack: list[UndoEntry] = st.session_state.setdefault("sf_undo_stack", [])
 
     st.header(tr("source_finder_header", lang))
-    st.caption(
-        "Step 1 searches shipped validated team sources offline. Step 2 searches peer-reviewed "
-        "literature or extracts from pasted text and requires human confirmation before updating the model."
+    st.markdown(
+        "Every number in the calculator needs a source. Use this page to find one.\n\n"
+        "1. **Look up** a value the team already checked (works offline).\n"
+        "2. **Search** the literature, or paste text and let a local model read it (optional).\n"
+        "3. **Check the quote.** The app tests that the quote and the number are really in the text.\n"
+        "4. **Confirm** the value yourself. Only then does it enter the model. **Undo** takes it out again."
     )
 
     # Top live model bar + Undo + Run CSV export (carries STATUS_AI_CONFIRMED automatically).
@@ -100,7 +103,6 @@ def render_source_finder_page(lang: str = "en") -> None:
         )
 
     # 1. Full 22-parameter active provenance table.
-    st.subheader("1. Active Model Inputs, Sources, and Trace Status")
     prov_rows = list_active_input_provenance(inputs, settings, meta)
     prov_df = pd.DataFrame(
         [
@@ -116,10 +118,11 @@ def render_source_finder_page(lang: str = "en") -> None:
             for r in prov_rows
         ]
     )
-    st.dataframe(prov_df)
+    with st.expander("Where each current input comes from", expanded=False):
+        st.dataframe(prov_df, hide_index=True, width="stretch")
 
     # 2. Step 1: Validated offline catalog search.
-    st.subheader("2. Step 1: Search Validated Team Sources (Offline, Always On)")
+    st.subheader("Step 1: Look up a validated source (offline)")
     param_opts = ["__all__", *[spec.name for spec in PARAMS]]
     f_col1, f_col2 = st.columns([2, 2])
     with f_col1:
@@ -144,10 +147,19 @@ def render_source_finder_page(lang: str = "en") -> None:
     val_hits = search_validated_sources(
         param_name=filt_param, query=kw_query, currency=settings.currency
     )
-    render_validated_hits_list(val_hits, inputs, settings, meta, undo_stack, key_prefix="sf_val")
+    shown = 8
+    if filt_param == "__all__" and not kw_query.strip() and len(val_hits) > shown:
+        st.caption(
+            f"Showing the first {shown} of {len(val_hits)}. Pick an input or type a keyword above to narrow the list."
+        )
+        render_validated_hits_list(val_hits[:shown], inputs, settings, meta, undo_stack, key_prefix="sf_val")
+        with st.expander(f"Show all {len(val_hits)} validated sources"):
+            render_validated_hits_list(val_hits[shown:], inputs, settings, meta, undo_stack, key_prefix="sf_valmore")
+    else:
+        render_validated_hits_list(val_hits, inputs, settings, meta, undo_stack, key_prefix="sf_val")
 
     # 3. Step 2: External Literature & AI Search.
-    st.subheader("3. Step 2: External Literature & AI Search (Human-Confirmed)")
+    st.subheader("Step 2: Search the literature (optional, needs a local model)")
     prov, base_url, model_name = active_provider_config()
     param_names = [spec.name for spec in PARAMS]
     if st.session_state.get("_sf_synced_filter") != filt_param:
@@ -239,7 +251,7 @@ def render_source_finder_page(lang: str = "en") -> None:
         st.session_state["sf_last_target_param"] = target_param
 
     saved_resp = st.session_state.get("sf_last_response")
-    st.subheader("4. Step 3: Trail, Guardrails, and Human Confirmation")
+    st.subheader("Steps 3 and 4: Check the quote, confirm, undo")
     if isinstance(saved_resp, AISearchResponse):
         resp_param = str(st.session_state.get("sf_last_target_param") or target_param)
         render_ai_response_panel(
@@ -247,6 +259,6 @@ def render_source_finder_page(lang: str = "en") -> None:
         )
     else:
         st.caption(
-            "No Step 2 search has run yet in this session. Apply a Step 1 validated source above, "
-            "or choose a target parameter and click 'Run AI Source Finder' to inspect verified candidates here."
+            "Nothing to check yet. Apply a validated source in Step 1, "
+            "or pick an input in Step 2 and click 'Run AI Source Finder'. Candidates show up here."
         )
