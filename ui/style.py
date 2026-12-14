@@ -17,8 +17,14 @@ h2 { margin-top: 1.6rem; }
   padding: 0.8rem 1rem;
 }
 [data-testid="stMetricLabel"] p { font-size: 0.82rem; color: #43605c; }
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] *,
+[data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+}
 [data-testid="stMetricValue"] { font-size: 1.6rem; }
-[data-testid="stMetricValue"] > div { white-space: normal; overflow: visible; text-overflow: clip; }
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+}
 [data-testid="stCaptionContainer"] { color: #546461; }
 .pct-hero {
   border-radius: 14px; padding: 1.1rem 1.4rem; margin: 0.4rem 0 1rem 0;
@@ -27,6 +33,7 @@ h2 { margin-top: 1.6rem; }
 .pct-hero.neg { border-color: #efc4c4; background: #fdf0f0; }
 .pct-hero .big { font-size: 2.3rem; font-weight: 700; line-height: 1.15; }
 .pct-hero .txt { font-size: 1.02rem; margin-top: 0.25rem; color: #1f3a36; }
+.pct-help { font-size: 0.88rem; color: #43605c; margin: 0.2rem 0 0.4rem 0; line-height: 1.45; }
 .pct-lede { font-size: 1.05rem; color: #2b3f3c; margin-bottom: 0.6rem; }
 </style>
 """

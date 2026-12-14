@@ -66,25 +66,60 @@ def _build_department_df(result: ModelResult) -> pd.DataFrame:
     )
 
 
-def build_verdict(result: ModelResult, adherence_needed: float | None) -> tuple[str, str, bool]:
-    """Return (big number, plain sentence, is_positive) for the top of the Calculator."""
+def _md_bold(text: str) -> str:
+    """Turn **x** into <b>x</b> for text shown inside a raw HTML block."""
+    parts = text.split("**")
+    return "".join(f"<b>{p}</b>" if i % 2 else p for i, p in enumerate(parts))
+
+
+def _price_basis_text(label: str) -> str:
+    """Explain the engine's 'Base USD' label, used once a price differs from the 2017 set."""
+    if label == "Base USD":
+        return "USD as entered (a price was changed, so not all values are 2017 USD)"
+    return label
+
+
+def _plain_reason(reason: str) -> str:
+    """Reword engine break-even notes like 'Requires 101.0% adherence (>100%)' in plain words."""
+    if "(>100%)" in reason:
+        return "needs more than 100% adherence, so break-even is not reachable."
+    return reason
+
+
+def build_verdict(
+    result: ModelResult,
+    adherence_needed: float | None,
+    lang: str = "en",
+    adherence_unreachable: bool = False,
+    price_limit: float | None = None,
+    basis: str = "full_accounting",
+) -> tuple[str, str, bool]:
+    """Return (big number, plain sentence, is_positive) for the top of the Calculator.
+
+    adherence_unreachable: True when even 100% adherence does not break even.
+    price_limit: highest test price that still breaks even on the active basis.
+    basis: active headline basis, named in a short tail so cash is not confused with bed value.
+    """
     cur = result.currency
     net = result.headline_net_per_patient
-    big = fmt_money(net, cur, signed=True) + " per patient"
     if net is None:
-        return "No result yet", "Fill in the missing inputs below.", False
+        return tr("no_result_big", lang), tr("no_result_txt", lang), False
+    big = fmt_money(net, cur, signed=True) + " " + tr("per_patient", lang)
     if net > 1e-9:
-        txt = "The PCT pathway saves money for each patient treated, compared with usual care."
+        txt = tr("verdict_pos", lang)
     elif net < -1e-9:
-        txt = "The PCT pathway costs more than usual care for each patient treated."
+        txt = tr("verdict_neg", lang)
     else:
-        txt = "The PCT pathway and usual care cost about the same."
+        txt = tr("verdict_even", lang)
     if adherence_needed is not None:
-        txt += (
-            f" It pays for itself if clinicians follow the PCT advice in at least "
-            f"{adherence_needed * 100.0:.1f}% of cases."
-        )
-    return big, txt, net >= -1e-9
+        txt += tr("verdict_adh", lang).format(pct=f"{adherence_needed * 100.0:.1f}%")
+    elif net < -1e-9:
+        if adherence_unreachable:
+            txt += tr("verdict_no_adh", lang)
+        if price_limit is not None and price_limit > 0.0:
+            txt += tr("verdict_price", lang).format(price=fmt_money(price_limit, cur))
+    tail = tr("verdict_basis_cash" if basis == "direct_cash" else "verdict_basis_full", lang)
+    return big, txt + " " + tail, net >= -1e-9
 
 
 def _render_results_section(
@@ -104,7 +139,23 @@ def _render_results_section(
         else be_summary.adherence_full
     )
     hero_adh = be_hero.adherence if (be_hero.adherence is not None and be_hero.reachable) else None
-    big, sentence, positive = build_verdict(result, hero_adh)
+    hero_price = (
+        be_summary.test_price_direct_cash
+        if settings.accounting_view == "direct_cash"
+        else be_summary.test_price_full
+    )
+    big, sentence, positive = build_verdict(
+        result,
+        hero_adh,
+        lang=lang,
+        adherence_unreachable=(
+            (not settings.adherence_locked)
+            and be_hero.adherence is not None
+            and not be_hero.reachable
+        ),
+        price_limit=hero_price,
+        basis=settings.accounting_view,
+    )
     st.markdown(
         f'<div class="pct-hero{"" if positive else " neg"}"><div class="big">{big}</div>'
         f'<div class="txt">{sentence}</div></div>',
@@ -113,11 +164,11 @@ def _render_results_section(
     st.subheader(tr("headline_sub", lang))
     st.caption(
         f"Active headline basis: {accounting_basis_label(settings.accounting_view)} | "
-        f"Price basis: {result.price_year_label}"
+        f"Price basis: {_price_basis_text(result.price_year_label)}"
     )
 
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric(tr("kpi_headline", lang), fmt_money(result.headline_net_per_patient, cur, signed=True))
+    # The headline net is the big number above, so this row shows only the split behind it.
+    m2, m3, m4 = st.columns(3)
     m2.metric(
         tr("kpi_full", lang),
         fmt_money(result.full_cost_diff_net_per_patient, cur, signed=True)
@@ -130,6 +181,7 @@ def _render_results_section(
         f"{result.bed_days_freed_per_patient:.2f} days",
         delta=f"ICU {result.icu_days_saved_per_patient:.2f}d | Ward {result.ward_days_saved_per_patient:.2f}d",
         delta_color="off",
+        delta_arrow="off",
     )
 
     be_active = (
@@ -140,10 +192,21 @@ def _render_results_section(
     be_adh_txt = (
         f"{be_active.adherence * 100.0:.1f}%"
         if (be_active.adherence is not None and be_active.reachable)
-        else ("Locked (1.0x)" if settings.adherence_locked else "Not reachable")
+        else ("Locked (1.0x)" if settings.adherence_locked else tr("adh_not_reachable", lang))
     )
     b1, b2, b3, b4 = st.columns(4)
-    b1.metric(tr("kpi_be_adh", lang), be_adh_txt)
+    over_100 = (
+        (not settings.adherence_locked)
+        and be_active.adherence is not None
+        and not be_active.reachable
+    )
+    b1.metric(
+        tr("kpi_be_adh", lang),
+        be_adh_txt,
+        delta=tr("adh_over_100", lang) if over_100 else None,
+        delta_color="off",
+        delta_arrow="off",
+    )
     b2.metric(
         tr("kpi_be_p_full", lang),
         fmt_money(be_summary.test_price_full, cur) if be_summary.test_price_full is not None else "n/a",
@@ -161,15 +224,17 @@ def _render_results_section(
     else:
         icu_be_txt = "Not reachable"
     b4.metric(tr("kpi_be_icu", lang), icu_be_txt)
+    st.markdown(f'<div class="pct-help">{_md_bold(tr("kpi_help", lang))}</div>', unsafe_allow_html=True)
     st.caption(
-        f"Full accounting adherence check: {be_summary.adherence_full.reason} | "
-        f"Direct cash check: {be_summary.adherence_direct_cash.reason}"
+        f"Full cost adherence check: {_plain_reason(be_summary.adherence_full.reason)} | "
+        f"Cash check: {_plain_reason(be_summary.adherence_direct_cash.reason)}"
     )
 
     if result.malley_low_adherence_warning:
         st.info(
             "Adherence non-linearity note: Hospital adherence is below 84%. Malley et al. (2023) found "
-            "antibiotic reductions emerged mainly above 84% adherence; linear scaling (k = A / A_ref) may overstate savings."
+            "antibiotic reductions emerged mainly above 84% adherence. The app scales the study savings by "
+            "hospital adherence divided by study adherence (k = A / A_ref), a straight line, so it may overstate savings here."
         )
     if result.cdi_status == "paused_stay_guard":
         eff_cdi_cost = effective_unit_costs(inputs, settings)[0]["cdi"]
@@ -255,17 +320,12 @@ def render_calculator_page(input_mode: str, lang: str = "en") -> None:
     preset = PRESETS[settings.preset_id]
 
     st.header(tr("calc_header", lang))
-    st.markdown(
-        '<div class="pct-lede">Does procalcitonin (PCT) blood testing pay off in a hospital? '
-        "This tool compares usual care with PCT-guided antibiotic use, per patient and per year. "
-        "The result is shown first. Change the inputs below to see how it moves.</div>",
-        unsafe_allow_html=True,
-    )
+    st.markdown(f'<div class="pct-lede">{tr("calc_lede", lang)}</div>', unsafe_allow_html=True)
     results_slot = st.container()
     st.markdown(f"**{tr('active_preset', lang)}** {preset.label}")
     st.caption(f"{preset.description} | Source: {preset.source_file} | Status: {preset.status}")
     st.toggle(
-        "Show the full source under each input",
+        tr("show_sources_toggle", lang),
         value=False,
         key="show_input_sources",
     )

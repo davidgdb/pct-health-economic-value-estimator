@@ -49,3 +49,35 @@ def test_verdict_negative_and_no_break_even():
     assert not positive
     assert "costs more" in text
     assert "pays for itself" not in text
+
+
+def test_verdict_names_the_basis():
+    _, _, result = _base()
+    _, text_full, _ = build_verdict(result, 0.446, basis="full_accounting")
+    _, text_cash, _ = build_verdict(result, 0.446, basis="direct_cash")
+    assert "freed hospital beds" in text_full
+    assert "cash only" in text_cash
+
+
+def test_verdict_negative_gives_next_step():
+    inputs, settings, _ = _base()
+    inputs = dict(inputs)
+    inputs["cost_pct_test"] = 100.0
+    result = run_model(inputs, settings)
+    be = compute_break_even_summary(inputs, settings)
+    assert not be.adherence_full.reachable
+    _, text, positive = build_verdict(
+        result, None, adherence_unreachable=True, price_limit=be.test_price_full
+    )
+    assert not positive
+    assert "does not pay" in text
+    assert "$58.97" in text
+    assert "101.0%" not in text
+
+
+def test_verdict_german():
+    _, _, result = _base()
+    big, text, _ = build_verdict(result, 0.446, lang="de")
+    assert big == "+$46.56 pro Patient"
+    assert "spart" in text
+    assert "44.6%" in text
