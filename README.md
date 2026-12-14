@@ -4,6 +4,27 @@ Draft for a student project, not medical or financial advice.
 
 Hospital-level scenario calculator comparing usual care with procalcitonin (PCT) guided antibiotic stewardship (`input/slides.txt`, `input/Tab_1.txt`). Every default parameter is traced to a team source file (`seen in team file`), flagged if it came from a search summary (`seen in search summary only`), or left empty as `None` when no source exists (`no source found`). Includes a hybrid Source Finder that checks shipped validated sources offline first and then runs bounded Europe PMC plus local `ollama` (or optional keyed REST) literature extraction with code-enforced quote verification and mandatory human confirmation.
 
+## Start here (new teammate)
+
+What it does: you enter hospital numbers (stay days, test price, how often doctors follow the PCT advice). The app shows, per patient and per year, whether PCT testing saves money against usual care, and how sure that is.
+
+Run it (Python 3.12):
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+The first screen shows the result on top: base case +$46.56 per patient, break-even at 44.6% adherence. The pages, in the order to read them:
+
+1. **Calculator**: the result and the inputs.
+2. **Source finder**: find, check and confirm a source for any input.
+3. **Charts & Sensitivity**, **Compare & Thresholds**: how the result moves.
+4. **Validation**, **Sources**, **Assumptions & Limits**: why you can trust it, and where not to.
+
+Colours and fonts are set in `.streamlit/config.toml` and `ui/style.py`. Check your work with `python -m pytest -q`.
+
 ## Quick Start (Offline Ready)
 
 Run all commands from this project folder using Python 3.12 with `streamlit 1.68`, `pandas 3.1`, `numpy`, `plotly 7.2`, `matplotlib 3.11`, `python-pptx 1.0`, `python-docx`, and `pytest 9.2`. No internet connection and no local model server are needed to start the app, view the base case (`+$46.56` USD per patient, `44.6%` break-even adherence), search Step 1 validated sources, or build offline deliverables:
