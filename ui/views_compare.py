@@ -155,7 +155,7 @@ def render_compare_page(lang: str = "en") -> None:
             "Use the Calculator page to test local EUR tariffs, or compare US Cost Tables A and B here."
         )
     st.plotly_chart(make_scenario_compare_plotly(comp))
-    st.dataframe(_build_compare_df(comp))
+    st.dataframe(_build_compare_df(comp), hide_index=True, width="stretch")
 
     st.subheader("2. What Must Be True: Break-Even Flip Thresholds (Active Scenario)")
     active_preset = PRESETS[settings.preset_id]
@@ -209,4 +209,4 @@ def render_compare_page(lang: str = "en") -> None:
                 for r in flip_rows
             ]
         )
-        st.dataframe(flip_df)
+        st.dataframe(flip_df, hide_index=True, width="stretch")

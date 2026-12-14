@@ -153,7 +153,7 @@ def render_source_finder_page(lang: str = "en") -> None:
             f"Showing the first {shown} of {len(val_hits)}. Pick an input or type a keyword above to narrow the list."
         )
         render_validated_hits_list(val_hits[:shown], inputs, settings, meta, undo_stack, key_prefix="sf_val")
-        with st.expander(f"Show all {len(val_hits)} validated sources"):
+        with st.expander("Show more validated sources"):
             render_validated_hits_list(val_hits[shown:], inputs, settings, meta, undo_stack, key_prefix="sf_valmore")
     else:
         render_validated_hits_list(val_hits, inputs, settings, meta, undo_stack, key_prefix="sf_val")

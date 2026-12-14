@@ -71,6 +71,7 @@ def render_analysis_page(lang: str = "en") -> None:
         )
 
     st.subheader("1. One-Way Tornado Sensitivity")
+    st.caption("What it shows: how far the result moves when one input is changed to its low and high sourced value. Longer bars mean the result depends more on that input.")
     if settings.apply_cpi_2025:
         st.caption(
             "CPI note: Active 2017-to-2025 BLS Medical Care CPI scaling (x1.221) multiplies cross-study "
@@ -97,13 +98,14 @@ def render_analysis_page(lang: str = "en") -> None:
                 for r in tornado_rows
             ]
         )
-        st.dataframe(tornado_df)
+        st.dataframe(tornado_df, hide_index=True, width="stretch")
     else:
         st.info("No active parameters have non-zero sensitivity spread under the current switches.")
 
     be_summary = compute_break_even_summary(inputs, settings)
 
     st.subheader("2. Break-Even Physician Adherence")
+    st.caption("What it shows: the share of cases where doctors must follow the PCT advice so that the test pays for itself. Where the line crosses zero is the break-even.")
     if not result.adherence_scaling_active:
         st.info(
             "Adherence scaling is locked at 1.0x for this study preset because no single reference "
@@ -117,6 +119,7 @@ def render_analysis_page(lang: str = "en") -> None:
     )
 
     st.subheader("3. Break-Even PCT Test Unit Price")
+    st.caption("What it shows: the highest price per test at which the pathway still breaks even.")
     eff_base_price = float(inputs.get("cost_pct_test") or 50.0) * (
         1.0 if settings.pct_test_unscaled_in_cpi else result.cpi_multiplier
     )
@@ -178,7 +181,7 @@ def render_analysis_page(lang: str = "en") -> None:
             for c_name, cell_v in zip(col_names, row_vals, strict=True):
                 entry[c_name] = fmt_money(cell_v, cur, signed=True)
             tw_rows.append(entry)
-        st.dataframe(pd.DataFrame(tw_rows))
+        st.dataframe(pd.DataFrame(tw_rows), hide_index=True, width="stretch")
         grid_note = (
             "USD test price rows scaled by 2025 BLS CPI x1.221 from $27.22-$95.81 (with midpoints $38.44, $72.74)."
             if settings.apply_cpi_2025

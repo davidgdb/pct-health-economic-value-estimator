@@ -132,7 +132,7 @@ def test_app_smoke_basic_mode(monkeypatch: Any) -> None:
     assert not at.exception
     sf_screen = _screen_text(at)
     assert DISCLAIMER in sf_screen
-    assert "No Step 2 search has run yet" in sf_screen
+    assert "Nothing to check yet" in sf_screen
 
 
 def test_app_smoke_advanced_mode() -> None:

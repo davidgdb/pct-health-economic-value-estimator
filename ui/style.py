@@ -17,7 +17,8 @@ h2 { margin-top: 1.6rem; }
   padding: 0.8rem 1rem;
 }
 [data-testid="stMetricLabel"] p { font-size: 0.82rem; color: #43605c; }
-[data-testid="stMetricValue"] { font-size: 1.7rem; }
+[data-testid="stMetricValue"] { font-size: 1.6rem; }
+[data-testid="stMetricValue"] > div { white-space: normal; overflow: visible; text-overflow: clip; }
 [data-testid="stCaptionContainer"] { color: #546461; }
 .pct-hero {
   border-radius: 14px; padding: 1.1rem 1.4rem; margin: 0.4rem 0 1rem 0;

@@ -79,7 +79,7 @@ def render_validation_page(lang: str = "en") -> None:
 
     st.subheader("1. Published Benchmark and Hand-Worked Comparison")
     checks_df = pd.DataFrame([_check_table_row(stay), _check_table_row(tot), _check_table_row(hand)])
-    st.dataframe(checks_df)
+    st.dataframe(checks_df, hide_index=True, width="stretch")
 
     for chk in (stay, tot, hand):
         st.markdown(f"- **{chk.label}:** {chk.explanation} (`{chk.source}`, status: `{chk.status}`)")
@@ -104,7 +104,7 @@ def render_validation_page(lang: str = "en") -> None:
                 "Source": src,
             }
         )
-    st.dataframe(pd.DataFrame(input_rows))
+    st.dataframe(pd.DataFrame(input_rows), hide_index=True, width="stretch")
 
     st.subheader("3. Missing Primary Sub-Table Inputs Explaining the -31.13% Gap")
     st.info(
@@ -153,7 +153,7 @@ def render_sources_page(lang: str = "en") -> None:
                 "Active Source": m.get("source", spec.source),
             }
         )
-    st.dataframe(pd.DataFrame(param_rows))
+    st.dataframe(pd.DataFrame(param_rows), hide_index=True, width="stretch")
 
     st.subheader("2. Scenario Presets and Cost Tables")
     preset_rows = [
@@ -178,7 +178,7 @@ def render_sources_page(lang: str = "en") -> None:
                 "Source File": str(cspec["source_file"]),
             }
         )
-    st.dataframe(pd.DataFrame(preset_rows))
+    st.dataframe(pd.DataFrame(preset_rows), hide_index=True, width="stretch")
 
     st.subheader("3. Additional Traced Benchmarks from Team Files")
     extra_df = pd.DataFrame(
@@ -193,7 +193,7 @@ def render_sources_page(lang: str = "en") -> None:
             for row in EXTRA_TRACED_SOURCES
         ]
     )
-    st.dataframe(extra_df)
+    st.dataframe(extra_df, hide_index=True, width="stretch")
 
 
 def render_assumptions_page(lang: str = "en") -> None:
@@ -215,7 +215,7 @@ def render_assumptions_page(lang: str = "en") -> None:
             for item in OPEN_CHOICES_SUMMARY
         ]
     )
-    st.dataframe(choices_df)
+    st.dataframe(choices_df, hide_index=True, width="stretch")
 
     st.subheader("2. Core Health-Economic Safeguards")
     st.markdown(
