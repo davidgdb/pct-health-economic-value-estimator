@@ -15,6 +15,14 @@ from engine.presets import STUDY_ANCHORS, apply_study_anchor, load_preset
 from ui.helpers import clear_input_widget_keys, sync_param_value
 
 
+def _trace_caption(m: dict[str, str], disp_st: str) -> None:
+    """Show where a value comes from: short status line, full source only on request."""
+    if st.session_state.get("show_input_sources", False):
+        st.caption(f"Status: {disp_st} | Source: {m['source']}")
+    else:
+        st.caption(f"Status: {disp_st}")
+
+
 def render_annual_volume_widget(
     inputs: dict[str, float | None],
     baseline_inputs: dict[str, float | None],
@@ -38,7 +46,7 @@ def render_annual_volume_widget(
     sync_param_value(spec.name, raw_n, inputs, baseline_inputs, meta, baseline_meta)
     m = meta[spec.name]
     disp_st = STATUS_NO_SOURCE if inputs.get(spec.name) is None else m["status"]
-    st.caption(f"Unit: {m['unit']} | Status: {disp_st} | Source: {m['source']}")
+    _trace_caption(m, disp_st)
 
 
 def render_numeric_param_widget(
@@ -76,7 +84,7 @@ def render_numeric_param_widget(
     sync_param_value(spec.name, new_val, inputs, baseline_inputs, meta, baseline_meta)
     m = meta[spec.name]
     disp_st = STATUS_NO_SOURCE if inputs.get(spec.name) is None else m["status"]
-    st.caption(f"Unit: {m['unit']} | Status: {disp_st} | Source: {m['source']}")
+    _trace_caption(m, disp_st)
 
 
 def render_advanced_switches(

@@ -66,6 +66,27 @@ def _build_department_df(result: ModelResult) -> pd.DataFrame:
     )
 
 
+def build_verdict(result: ModelResult, adherence_needed: float | None) -> tuple[str, str, bool]:
+    """Return (big number, plain sentence, is_positive) for the top of the Calculator."""
+    cur = result.currency
+    net = result.headline_net_per_patient
+    big = fmt_money(net, cur, signed=True) + " per patient"
+    if net is None:
+        return "No result yet", "Fill in the missing inputs below.", False
+    if net > 1e-9:
+        txt = "The PCT pathway saves money for each patient treated, compared with usual care."
+    elif net < -1e-9:
+        txt = "The PCT pathway costs more than usual care for each patient treated."
+    else:
+        txt = "The PCT pathway and usual care cost about the same."
+    if adherence_needed is not None:
+        txt += (
+            f" It pays for itself if clinicians follow the PCT advice in at least "
+            f"{adherence_needed * 100.0:.1f}% of cases."
+        )
+    return big, txt, net >= -1e-9
+
+
 def _render_results_section(
     preset_label: str,
     inputs: dict[str, float | None],
@@ -77,6 +98,18 @@ def _render_results_section(
 ) -> None:
     """Render headline metrics, break-even thresholds, department table, and downloads."""
     cur = result.currency
+    be_hero = (
+        be_summary.adherence_direct_cash
+        if settings.accounting_view == "direct_cash"
+        else be_summary.adherence_full
+    )
+    hero_adh = be_hero.adherence if (be_hero.adherence is not None and be_hero.reachable) else None
+    big, sentence, positive = build_verdict(result, hero_adh)
+    st.markdown(
+        f'<div class="pct-hero{"" if positive else " neg"}"><div class="big">{big}</div>'
+        f'<div class="txt">{sentence}</div></div>',
+        unsafe_allow_html=True,
+    )
     st.subheader(tr("headline_sub", lang))
     st.caption(
         f"Active headline basis: {accounting_basis_label(settings.accounting_view)} | "
@@ -186,7 +219,7 @@ def _render_results_section(
 
     st.subheader(tr("dept_sub", lang))
     st.plotly_chart(make_department_plotly(result))
-    st.dataframe(_build_department_df(result))
+    st.dataframe(_build_department_df(result), hide_index=True, width="stretch")
 
     tornado_rows = compute_tornado(inputs, settings)
     csv_text = build_run_csv_string(preset_label, inputs, settings, meta, result, be_summary)
@@ -222,8 +255,20 @@ def render_calculator_page(input_mode: str, lang: str = "en") -> None:
     preset = PRESETS[settings.preset_id]
 
     st.header(tr("calc_header", lang))
+    st.markdown(
+        '<div class="pct-lede">Does procalcitonin (PCT) blood testing pay off in a hospital? '
+        "This tool compares usual care with PCT-guided antibiotic use, per patient and per year. "
+        "The result is shown first. Change the inputs below to see how it moves.</div>",
+        unsafe_allow_html=True,
+    )
+    results_slot = st.container()
     st.markdown(f"**{tr('active_preset', lang)}** {preset.label}")
     st.caption(f"{preset.description} | Source: {preset.source_file} | Status: {preset.status}")
+    st.toggle(
+        "Show the full source under each input",
+        value=False,
+        key="show_input_sources",
+    )
 
     with st.expander(tr("inputs_expander", lang), expanded=True):
         if input_mode == "Advanced":
@@ -300,9 +345,9 @@ def render_calculator_page(input_mode: str, lang: str = "en") -> None:
 
     st.session_state["model_settings"] = settings
     result = run_model(inputs, settings)
-    if not result.can_compute:
-        render_missing_inputs_warning(result)
-        return
-
-    be_summary = compute_break_even_summary(inputs, settings)
-    _render_results_section(preset.label, inputs, settings, meta, result, be_summary, lang=lang)
+    with results_slot:
+        if not result.can_compute:
+            render_missing_inputs_warning(result)
+            return
+        be_summary = compute_break_even_summary(inputs, settings)
+        _render_results_section(preset.label, inputs, settings, meta, result, be_summary, lang=lang)

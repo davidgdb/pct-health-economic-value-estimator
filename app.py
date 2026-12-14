@@ -20,6 +20,7 @@ from ui.i18n import (
     nav_label,
     tr,
 )
+from ui.style import inject_style
 from ui.tour import render_demo_tour
 from ui.views_analysis import render_analysis_page
 from ui.views_audit import (
@@ -215,8 +216,10 @@ def main() -> None:
     """Configure page, render sidebar and active view, and display disclaimer once."""
     st.set_page_config(
         page_title="PCT Health Economic Value Estimator",
+        page_icon=":material/biotech:",
         layout="wide",
     )
+    inject_style()
     _init_session_state()
     nav_page, input_mode, lang = _render_sidebar()
 
