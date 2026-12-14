@@ -19,10 +19,11 @@ from engine.guardrails import (
     check_candidate_guardrails,
     confirm_ai_candidate,
 )
-from engine.model import ModelSettings, apply_stay_mode
+from engine.model import ModelSettings, apply_stay_mode, run_model
 from engine.params import PARAM_BY_NAME, STATUS_AI_UNCONFIRMED
 from engine.source_finder import ValidatedSourceHit, apply_validated_hit
-from ui.helpers import clear_input_widget_keys
+from ui.helpers import clear_input_widget_keys, fmt_money
+from ui.i18n import tr
 
 
 def commit_state_transition(
@@ -44,6 +45,13 @@ def commit_state_transition(
     st.rerun()
 
 
+def _short_source(source: str) -> str:
+    """Return the citation part of a source string, without the file path in front."""
+    if "(" in source and source.rstrip().endswith(")"):
+        return source[source.index("(") + 1 : source.rstrip().rindex(")")]
+    return source
+
+
 def render_validated_hits_list(
     hits: list[ValidatedSourceHit],
     inputs: dict[str, float | None],
@@ -51,8 +59,14 @@ def render_validated_hits_list(
     meta: dict[str, dict[str, str]],
     undo_stack: list[UndoEntry],
     key_prefix: str = "sf_val",
+    show_count: bool = True,
+    lang: str = "en",
 ) -> None:
-    """Render shipped validated source hits with one-click Apply buttons."""
+    """Render shipped validated source hits with one-click Apply buttons.
+
+    Every hit passed in is drawn, so any count shown matches the rows on screen.
+    show_count: set False when the caller already shows its own count caption.
+    """
     if not hits:
         st.info(
             "No shipped validated source matched this filter. Clear the keyword or parameter filter above, "
@@ -60,21 +74,26 @@ def render_validated_hits_list(
         )
         return
 
-    st.caption(f"Showing {len(hits)} validated source option(s) matching active currency ({settings.currency}).")
-    for hit in hits[:25]:
+    details = bool(st.session_state.get("sf_show_details", False))
+    if show_count:
+        st.caption(tr("sf_list_count", lang).format(n=len(hits), cur=settings.currency))
+    note = st.session_state.get("sf_applied_note")
+    for hit in hits:
         spec = PARAM_BY_NAME[hit.param_name]
         cur_val = inputs.get(hit.param_name)
         cur_meta = dict(meta.get(hit.param_name, {"source": spec.source, "status": spec.status, "unit": spec.unit}))
+        btn_key = f"{key_prefix}_{hit.hit_id}"
         with st.container(border=True):
-            c_info, c_btn = st.columns([4, 1])
+            c_info, c_btn = st.columns([3, 1.1], vertical_alignment="center")
             with c_info:
+                name_txt = f" (`{hit.param_name}`)" if details else ""
                 st.markdown(
-                    f"**{hit.param_label}** (`{hit.param_name}`) - **{hit.option_label}**: "
-                    f"`{hit.value:g}` {hit.unit}"
+                    f"**{hit.param_label}**{name_txt}: **{hit.value:g}** {hit.unit}  \n{hit.option_label}"
                 )
-                st.caption(f"Source: {hit.source} | Status: `{hit.status}`")
+                src_txt = hit.source if details else _short_source(hit.source)
+                st.caption(f"Source: {src_txt} | Status: {hit.status}")
             with c_btn:
-                if st.button("Apply source", key=f"{key_prefix}_{hit.hit_id}"):
+                if st.button(tr("sf_apply_btn", lang), key=btn_key, width="stretch"):
                     next_in, next_cfg, next_meta = apply_validated_hit(hit, inputs, settings, meta)
                     undo_stack.append(
                         UndoEntry(
@@ -87,9 +106,27 @@ def render_validated_hits_list(
                             applied_status=hit.status,
                         )
                     )
+                    new_res = run_model(next_in, next_cfg)
+                    res_txt = (
+                        f" Result now {fmt_money(new_res.headline_net_per_patient, new_res.currency, signed=True)} per patient."
+                        if new_res.can_compute
+                        else " The result still needs other inputs."
+                    )
+                    st.session_state["sf_applied_note"] = {
+                        "key": btn_key,
+                        "text": f"Applied: {hit.param_label} = {hit.value:g} {hit.unit}.{res_txt} Undo is at the top of the page.",
+                    }
+                    st.session_state.pop("sf_undo_note", None)
+                    st.session_state["sf_toast_pending"] = True
+                    if key_prefix != "sf_sem":
+                        # A Step 1 apply ends any older Step 2 result, so its alerts do not linger.
+                        st.session_state.pop("sf_last_response", None)
+                        st.session_state.pop("sf_last_target_param", None)
                     commit_state_transition(
                         hit.param_name, next_in, next_cfg, next_meta, settings.stay_mode
                     )
+            if isinstance(note, dict) and note.get("key") == btn_key:
+                st.success(str(note.get("text", "")))
 
 
 def _render_single_ai_candidate(

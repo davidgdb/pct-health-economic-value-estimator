@@ -54,17 +54,16 @@ def render_source_finder_page(lang: str = "en") -> None:
     undo_stack: list[UndoEntry] = st.session_state.setdefault("sf_undo_stack", [])
 
     st.header(tr("source_finder_header", lang))
-    st.markdown(
-        "Every number in the calculator needs a source. Use this page to find one.\n\n"
-        "1. **Look up** a value the team already checked (works offline).\n"
-        "2. **Search** the literature, or paste text and let a local model read it (optional).\n"
-        "3. **Check the quote.** The app tests that the quote and the number are really in the text.\n"
-        "4. **Confirm** the value yourself. Only then does it enter the model. **Undo** takes it out again."
-    )
+    st.markdown(tr("sf_guide", lang))
+    st.toggle(tr("sf_show_details", lang), value=False, key="sf_show_details")
+    if st.session_state.pop("sf_toast_pending", False):
+        note = st.session_state.get("sf_applied_note")
+        if isinstance(note, dict):
+            st.toast(str(note.get("text", "")))
 
     # Top live model bar + Undo + Run CSV export (carries STATUS_AI_CONFIRMED automatically).
     live_res = run_model(inputs, settings)
-    top_l, top_m, top_r = st.columns([2, 1, 1])
+    top_l, top_m, top_r = st.columns([1.6, 1.2, 1])
     with top_l:
         if live_res.can_compute:
             st.metric(
@@ -72,6 +71,7 @@ def render_source_finder_page(lang: str = "en") -> None:
                 fmt_money(live_res.headline_net_per_patient, live_res.currency, signed=True),
                 delta=f"Direct Cash: {fmt_money(live_res.direct_cash_net_per_patient, live_res.currency, signed=True)}",
                 delta_color="off",
+                delta_arrow="off",
             )
         else:
             st.warning(
@@ -82,20 +82,31 @@ def render_source_finder_page(lang: str = "en") -> None:
     with top_m:
         if undo_stack:
             last_u = undo_stack[-1]
-            st.caption(f"Last applied: `{last_u.param_name}` = `{last_u.applied_value:g}` (`{last_u.applied_status}`)")
-            if st.button("Undo last applied source", key="sf_undo_btn"):
+            last_lbl = PARAM_BY_NAME[last_u.param_name].label
+            st.caption(f"Last applied: {last_lbl} = {last_u.applied_value:g} ({last_u.applied_status})")
+            if st.button(tr("sf_undo_btn", lang), key="sf_undo_btn", width="stretch"):
                 next_in, next_cfg, next_meta, restored = undo_last_confirmation(
                     inputs, settings, meta, undo_stack
                 )
                 if restored is not None:
+                    prev_txt = (
+                        "empty" if restored.previous_value is None else f"{restored.previous_value:g}"
+                    )
+                    st.session_state["sf_undo_note"] = (
+                        f"Undone: {PARAM_BY_NAME[restored.param_name].label} is back to {prev_txt}."
+                    )
+                    st.session_state.pop("sf_applied_note", None)
                     commit_state_transition(
                         restored.param_name, next_in, next_cfg, next_meta, settings.stay_mode
                     )
+        undo_note = st.session_state.get("sf_undo_note")
+        if undo_note:
+            st.info(str(undo_note))
     with top_r:
         be_sum = compute_break_even_summary(inputs, settings)
         csv_data = build_run_csv_string(preset.label, inputs, settings, meta, live_res, be_sum)
         st.download_button(
-            tr("dl_csv", lang),
+            tr("sf_dl_short", lang),
             data=csv_data,
             file_name=f"pct_run_{settings.preset_id}.csv",
             mime="text/csv",
@@ -122,7 +133,7 @@ def render_source_finder_page(lang: str = "en") -> None:
         st.dataframe(prov_df, hide_index=True, width="stretch")
 
     # 2. Step 1: Validated offline catalog search.
-    st.subheader("Step 1: Look up a validated source (offline)")
+    st.subheader(tr("sf_step1", lang))
     param_opts = ["__all__", *[spec.name for spec in PARAMS]]
     f_col1, f_col2 = st.columns([2, 2])
     with f_col1:
@@ -149,17 +160,22 @@ def render_source_finder_page(lang: str = "en") -> None:
     )
     shown = 8
     if filt_param == "__all__" and not kw_query.strip() and len(val_hits) > shown:
-        st.caption(
-            f"Showing the first {shown} of {len(val_hits)}. Pick an input or type a keyword above to narrow the list."
+        st.caption(tr("sf_list_first", lang).format(n=shown, total=len(val_hits)))
+        render_validated_hits_list(
+            val_hits[:shown], inputs, settings, meta, undo_stack,
+            key_prefix="sf_val", show_count=False, lang=lang,
         )
-        render_validated_hits_list(val_hits[:shown], inputs, settings, meta, undo_stack, key_prefix="sf_val")
-        with st.expander("Show more validated sources"):
-            render_validated_hits_list(val_hits[shown:], inputs, settings, meta, undo_stack, key_prefix="sf_valmore")
+        rest = val_hits[shown:]
+        with st.expander(tr("sf_list_more", lang).format(n=len(rest))):
+            render_validated_hits_list(
+                rest, inputs, settings, meta, undo_stack,
+                key_prefix="sf_valmore", show_count=False, lang=lang,
+            )
     else:
-        render_validated_hits_list(val_hits, inputs, settings, meta, undo_stack, key_prefix="sf_val")
+        render_validated_hits_list(val_hits, inputs, settings, meta, undo_stack, key_prefix="sf_val", lang=lang)
 
     # 3. Step 2: External Literature & AI Search.
-    st.subheader("Step 2: Search the literature (optional, needs a local model)")
+    st.subheader(tr("sf_step2", lang))
     prov, base_url, model_name = active_provider_config()
     param_names = [spec.name for spec in PARAMS]
     if st.session_state.get("_sf_synced_filter") != filt_param:
@@ -182,10 +198,14 @@ def render_source_finder_page(lang: str = "en") -> None:
     expected_unit = active_param_unit(target_param, settings, target_spec.unit)
     planned = build_planned_external_search(target_param, settings, query=kw_query)
 
-    st.caption(
-        f"Active backend (`PCT_AI_PROVIDER`): `{prov}` | Model (`PCT_AI_MODEL`): `{model_name}` | "
-        f"Expected unit: `{expected_unit}` | Confirmed tag: `{STATUS_AI_CONFIRMED}`"
-    )
+    show_details = bool(st.session_state.get("sf_show_details", False))
+    if show_details:
+        st.caption(
+            f"Active backend (`PCT_AI_PROVIDER`): `{prov}` | Model (`PCT_AI_MODEL`): `{model_name}` | "
+            f"Expected unit: `{expected_unit}` | Confirmed tag: `{STATUS_AI_CONFIRMED}`"
+        )
+    else:
+        st.caption(f"Search engine: {prov} | Expected unit: {expected_unit}")
     st.info(EXTERNAL_AI_RULE_TEXT)
 
     custom_q = st.text_input(
@@ -206,10 +226,11 @@ def render_source_finder_page(lang: str = "en") -> None:
             )
             st.code(custom_q, language="text")
     else:
-        st.caption(
-            f"Local model endpoint (`PCT_AI_BASE_URL`): `{base_url}` | "
-            f"Agent limits: max {MAX_AGENT_STEPS} model steps, {MAX_AGENT_FETCHES} Europe PMC fetches, {int(MAX_AGENT_SECONDS)}s."
-        )
+        if show_details:
+            st.caption(
+                f"Local model endpoint (`PCT_AI_BASE_URL`): `{base_url}` | "
+                f"Agent limits: max {MAX_AGENT_STEPS} model steps, {MAX_AGENT_FETCHES} Europe PMC fetches, {int(MAX_AGENT_SECONDS)}s."
+            )
         ollama_mode = st.radio(
             "Local model operating mode",
             options=list(OLLAMA_MODE_LABELS.keys()),
@@ -251,14 +272,11 @@ def render_source_finder_page(lang: str = "en") -> None:
         st.session_state["sf_last_target_param"] = target_param
 
     saved_resp = st.session_state.get("sf_last_response")
-    st.subheader("Steps 3 and 4: Check the quote, confirm, undo")
+    st.subheader(tr("sf_step34", lang))
     if isinstance(saved_resp, AISearchResponse):
         resp_param = str(st.session_state.get("sf_last_target_param") or target_param)
         render_ai_response_panel(
             saved_resp, resp_param, inputs, settings, meta, undo_stack
         )
     else:
-        st.caption(
-            "Nothing to check yet. Apply a validated source in Step 1, "
-            "or pick an input in Step 2 and click 'Run AI Source Finder'. Candidates show up here."
-        )
+        st.caption(tr("sf_step34_empty", lang))
